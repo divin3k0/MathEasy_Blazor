@@ -1,0 +1,144 @@
+@page "/Algebre/NombresComplexes"
+@inject IJSRuntime JS
+
+<PageTitle>Opérations sur les nombres complexes - MathEasy</PageTitle>
+
+<div class="container mt-4 mb-5">
+    <h1 class="text-center mb-3">Opérations sur les nombres complexes</h1>
+    <p class="text-center text-muted">
+        Saisir les nombres réels a et b pour calculer z = a + ib.
+    </p>
+
+    <section class="card shadow p-4">
+        <form @onsubmit="Calculate" @onsubmit:preventDefault>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label for="real-input" class="form-label fw-bold">Valeur de a</label>
+                    <input id="real-input" @bind="A" type="number" step="any" class="form-control" />
+                </div>
+                <div class="col-md-6">
+                    <label for="imaginary-input" class="form-label fw-bold">Valeur de b</label>
+                    <input id="imaginary-input" @bind="B" type="number" step="any" class="form-control" />
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary w-100 mt-3">
+                Calculer les opérations
+            </button>
+        </form>
+    </section>
+
+    @if (IsCalculated)
+    {
+        <section class="card shadow p-4 mt-4">
+            <h2 class="h4 text-center text-primary">Résultats</h2>
+            <div class="alert alert-info mt-3">
+                <p class="mb-2"><strong>Forme algébrique :</strong> @AlgebraicForm</p>
+                <p class="mb-2"><strong>Partie réelle :</strong> Re(z) = @RealPart</p>
+                <p class="mb-2"><strong>Partie imaginaire :</strong> Im(z) = @ImaginaryPart</p>
+                <p class="mb-2"><strong>Conjugué :</strong> @Conjugate</p>
+                <p class="mb-2"><strong>Module :</strong> |z| = @Modulus</p>
+                <p class="mb-2"><strong>Produit :</strong> z × z̄ = @Product</p>
+                <p class="mb-2"><strong>Argument principal :</strong> @ArgumentRadians rad = @ArgumentDegrees°</p>
+                <p class="mb-0"><strong>Forme trigonométrique :</strong> @TrigonometricForm</p>
+            </div>
+        </section>
+
+        <section class="card shadow p-4 mt-4">
+            <h2 class="h4 text-center text-primary">Représentation dans le plan complexe</h2>
+            <p class="text-center text-muted mb-2">
+                Le point M représente le nombre complexe z = x + iy,
+                avec M(x, y).
+            </p>
+            <div class="w-100" style="max-width: 760px; margin: 0 auto;">
+                <canvas id="complexPlane"
+                        width="720"
+                        height="520"
+                        class="img-fluid border rounded"
+                        style="width:100%; height:auto; background:#fff;"
+                        aria-label="Plan complexe représentant le point M, le module et l'argument">
+                </canvas>
+            </div>
+            <div class="d-flex flex-wrap justify-content-center gap-3 mt-3">
+                <span style="color:#2563eb;"><strong>● Vecteur OM : z</strong></span>
+                <span style="color:#f97316;"><strong>● Module : |z|</strong></span>
+                <span style="color:#16a34a;"><strong>● Argument : θ</strong></span>
+                <span style="color:#dc2626;"><strong>● Point M</strong></span>
+            </div>
+            <p class="text-center mt-3 mb-0">
+                <strong>M(@RealPart ; @ImaginaryPart)</strong>
+                — abscisse : Re(z), ordonnée : Im(z).
+            </p>
+        </section>
+    }
+</div>
+
+@code {
+    private double A { get; set; } = 1;
+    private double B { get; set; } = 1;
+    private bool IsCalculated { get; set; }
+    private string AlgebraicForm { get; set; } = "";
+    private string RealPart { get; set; } = "";
+    private string ImaginaryPart { get; set; } = "";
+    private string Conjugate { get; set; } = "";
+    private string Modulus { get; set; } = "";
+    private string Product { get; set; } = "";
+    private string ArgumentRadians { get; set; } = "";
+    private string ArgumentDegrees { get; set; } = "";
+    private string TrigonometricForm { get; set; } = "";
+
+    private void Calculate()
+    {
+        IsCalculated = true;
+        double x = A;
+        double y = B;
+        AlgebraicForm = FormatComplex(x, y);
+        RealPart = Format(x);
+        ImaginaryPart = Format(y);
+        Conjugate = FormatComplex(x, -y);
+        double modulus = Math.Sqrt(x * x + y * y);
+        Modulus = Format(modulus);
+        Product = Format(x * x + y * y);
+
+        if (x == 0 && y == 0)
+        {
+            ArgumentRadians = "Undefined";
+            ArgumentDegrees = "Undefined";
+            TrigonometricForm = "Undefined (z = 0)";
+        }
+        else
+        {
+            double theta = Math.Atan2(y, x);
+            double degrees = theta * 180.0 / Math.PI;
+            ArgumentRadians = Format(theta);
+            ArgumentDegrees = Format(degrees);
+            TrigonometricForm = $"{Format(modulus)} (cos({Format(theta)}) + i sin({Format(theta)}))";
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (IsCalculated)
+            await JS.InvokeVoidAsync("drawComplexPlane", "complexPlane", A, B);
+    }
+
+    private static string Format(double value) =>
+        value.ToString("0.####", CultureInfo.InvariantCulture);
+
+    private static string FormatComplex(double real, double imaginary)
+    {
+        if (imaginary == 0)
+            return Format(real);
+
+        if (real == 0)
+        {
+            if (imaginary == 1) return "i";
+            if (imaginary == -1) return "-i";
+            return Format(imaginary) + "i";
+        }
+
+        string sign = imaginary >= 0 ? " + " : " - ";
+        double absoluteImaginary = Math.Abs(imaginary);
+        string imaginaryText = absoluteImaginary == 1 ? "i" : Format(absoluteImaginary) + "i";
+        return Format(real) + sign + imaginaryText;
+    }
+}
